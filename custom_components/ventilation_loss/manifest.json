@@ -1,6 +1,6 @@
 {
-  "domain": "mhvr",
-  "name": "mhvr",
+  "domain": "ventilation_loss",
+  "name": "Ventilation Energy Loss",
   "codeowners": [
     "@Bawt818"
   ],
