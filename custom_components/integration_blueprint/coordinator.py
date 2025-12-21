@@ -2,30 +2,28 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import TYPE_CHECKING
 
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
-from homeassistant.util import dt as dt_util
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant, State
 
-from .calculations import calculate_dew_point, calculate_grass_drying
+from .calculations import calculate_heat_loss
 from .const import (
-    CONF_HUMI_SENSOR,
-    CONF_RAIN_SENSOR,
-    CONF_SOLAR_SENSOR,
-    CONF_SUN_SENSOR,
-    CONF_TEMP_SENSOR,
-    CONF_WEATHER_ENTITY,
+    CONF_EXTR_HUMI,
+    CONF_EXTR_TEMP,
+    CONF_FLOW_RATE,
+    CONF_SUPP_HUMI,
+    CONF_SUPP_TEMP,
     DOMAIN,
     LOGGER,
 )
 
 
 # https://developers.home-assistant.io/docs/integration_fetching_data#coordinated-single-api-poll-for-data-for-all-entities
-class MVHRUpdateCoordinator(DataUpdateCoordinator):
+class MVHRDataUpdateCoordinator(DataUpdateCoordinator):
     """Class to manage fetching moisture data from the API."""
 
     def __init__(self, hass: HomeAssistant, config: dict) -> None:
@@ -34,87 +32,41 @@ class MVHRUpdateCoordinator(DataUpdateCoordinator):
             hass,
             LOGGER,
             name=DOMAIN,
-            update_interval=timedelta(minutes=5),
+            update_interval=timedelta(seconds=15),
         )
 
         # --- Store the User-Selected Entity IDs ---
-        self.temp_entity_id = config[CONF_TEMP_SENSOR]
-        self.humi_entity_id = config[CONF_HUMI_SENSOR]
-        self.solar_entity_id = config[CONF_SOLAR_SENSOR]
-        self.rain_entity_id = config[CONF_RAIN_SENSOR]
-        self.weather_entity_id = config[CONF_WEATHER_ENTITY]
-        self.sun_entity_id = config.get(CONF_SUN_SENSOR, "sun.sun")
+        self.extr_temp_entity_id = config[CONF_EXTR_TEMP]
+        self.extr_humi_entity_id = config[CONF_EXTR_HUMI]
+        self.supp_temp_entity_id = config[CONF_SUPP_TEMP]
+        self.supp_humi_entity_id = config[CONF_SUPP_HUMI]
+        self.flow_rate = config[CONF_FLOW_RATE]
 
-        # --- State Storage ---
-        self.moisture_level: float = 0.0
-        self.sunset_temp: float | None = None
-        self.sunset_humi: float | None = None
-        self.has_stored_sunset_values: bool = False
+        # --- State storage ---
+        self.heat_loss: float = 0.0
 
     async def _async_update_data(self) -> dict:
         try:
             # --- Fetching and unpacking data dict ---
             data = self._fetch_and_prepare_data()
 
-            temp: float = data["temp"]
-            humidity: float = data["humidity"]
-            solar: float = data["solar"]
-            wind_speed: float = data["wind"]
-            raining: int = data["raining"]
-            is_daytime: bool = data["is_daytime"]
-            sunset: datetime = data["sunset"]
-
-            now = dt_util.now()
-            self._track_sunset_conditions(
-                sunset,
-                now,
-                temp,
-                humidity,
-            )
+            extr_temp: float = data["extr_temp"]
+            extr_humi: float = data["extr_humi"]
+            supp_temp: float = data["supp_temp"]
+            supp_humi: float = data["supp_humi"]
+            flow_rate: float = data["flow_rate"]
 
             # --- 1. Calculate Dew Point ---
-            dew_point = calculate_dew_point(temp, humidity)
-
-            dew_point_depression: float = 100.0
-
-            if self.sunset_humi and self.sunset_temp:
-                dew_point_sunset = calculate_dew_point(
-                    self.sunset_temp, self.sunset_humi
+            heat_loss = calculate_heat_loss(
+                extr_temp,
+                extr_humi,
+                supp_temp,
+                supp_humi,
+                flow_rate
                 )
-                # Temperature below dew point
-                dew_point_depression = dew_point_sunset + DEW_TEMP_DIFFERENCE - temp
-
-            # --- 2. Calculate Drying via Evaporation ---
-            dry_rate = calculate_grass_drying(
-                solar,
-                humidity,
-                temp,
-                wind_speed,
-            )
-
-            # --- 3. Run the Model Logic ---
-            current_moisture = self.moisture_level
-
-            # A. Handle Rain (Resets everything)
-            if raining == 1:
-                current_moisture = 1.0
-
-            # B. Handle Wetting (Dew at Night)
-            elif (
-                not is_daytime
-                and current_moisture < DEW_MOIST_CAP
-                and dew_point_depression > 0.0
-            ):
-                dew_rate = dew_point_depression * WETTING_INCREMENT
-                moisture_increase = max(current_moisture, dew_rate)
-                current_moisture = min(moisture_increase, DEW_MOIST_CAP)
-
-            # C. Handle Drying (Daytime)
-            elif is_daytime and humidity < HUMIDITY_THRESHOLD:
-                current_moisture = max(0.0, current_moisture - dry_rate)
 
             # --- 4. Save the new state ---
-            self.moisture_level = round(current_moisture, 3)
+            self.heat_loss = round(heat_loss, 3)
 
         except Exception as e:
             msg = f"Error updating data: {e}"
@@ -122,27 +74,25 @@ class MVHRUpdateCoordinator(DataUpdateCoordinator):
         else:
             # --- 5. Return the data for sensors to use ---
             return {
-                "moisture": self.moisture_level,
-                "dew_point": dew_point,
+                "heat_loss": self.heat_loss,
             }
 
     def _fetch_and_prepare_data(self) -> dict:
         # --- 1. Fetching ---
-        temp_state = self.hass.states.get(self.temp_entity_id)
-        humidity_state = self.hass.states.get(self.humi_entity_id)
-        solar_state = self.hass.states.get(self.solar_entity_id)
-        rain_state = self.hass.states.get(self.rain_entity_id)
-        weather_state = self.hass.states.get(self.weather_entity_id)
-        sun_state = self.hass.states.get(self.sun_entity_id)
+        extr_temp_state = self.hass.states.get(self.extr_temp_entity_id)
+        extr_humi_state = self.hass.states.get(self.extr_humi_entity_id)
+        supp_temp_state = self.hass.states.get(self.supp_temp_entity_id)
+        supp_humi_state = self.hass.states.get(self.supp_humi_entity_id)
+        flow_rate_state = self.hass.states.get(self.flow_rate)
+
 
         if not all(
             [
-                temp_state,
-                humidity_state,
-                solar_state,
-                sun_state,
-                rain_state,
-                weather_state,
+                extr_temp_state,
+                extr_humi_state,
+                supp_temp_state,
+                supp_humi_state,
+                flow_rate_state,
             ]
         ):
             msg = "One or more required entities are missing."
@@ -153,68 +103,23 @@ class MVHRUpdateCoordinator(DataUpdateCoordinator):
 
             data = {}
 
-            data["temp"] = self._get_float_state(temp_state, "Temperature Sensor")
-            data["humidity"] = self._get_float_state(humidity_state, "Humidity Sensor")
-            data["solar"] = self._get_float_state(solar_state, "Solar Sensor")
-            attributes_dict = weather_state.attributes
-            wind_speed = attributes_dict.get("wind_speed", 0)
+            data["extr_temp"] = self._get_float_state(
+                extr_temp_state, "Extract Temperature Sensor")
+            data["extr_humi"] = self._get_float_state(
+                extr_humi_state, "Extract Humidity Sensor")
+            data["supp_temp"] = self._get_float_state(
+                supp_temp_state, "Supply Temperature Sensor")
+            data["supp_humi"] = self._get_float_state(
+                supp_humi_state, "Supply Humidity Sensor")
+            data["flow_rate"] = self._get_float_state(
+                flow_rate_state, "Flow Rate Sensor")
 
-            try:
-                data["wind"] = float(wind_speed)
-            except (ValueError, TypeError) as err:
-                msg = f"Failed to convert Wind ('{attributes_dict}') to float."
-                raise UpdateFailed(msg) from err
-
-            try:
-                data["raining"] = int(rain_state.state)
-            except (ValueError, TypeError):
-                msg = "Failed to convert raining state to int."
-                raise UpdateFailed(msg) from None
-            try:
-                sunset_time_str = sun_state.attributes.get("next_setting")
-                sunset_time = dt_util.parse_datetime(sunset_time_str)
-                data["sunset"] = sunset_time
-            except (ValueError, TypeError):
-                msg = "Failed to parse sunset time."
-                raise UpdateFailed(msg) from None
-            if sun_state.state == "above_horizon":
-                data["is_daytime"] = True
-            else:
-                data["is_daytime"] = False
 
         except Exception as e:
             msg = f"Error fetching data: {e}"
             raise UpdateFailed(msg) from e
         else:
             return data
-
-    def _track_sunset_conditions(
-        self,
-        sunset: datetime,
-        now: datetime,
-        temp: float,
-        humi: float,
-    ) -> None:
-        """Store the sunset temperature and humidity once per day."""
-        trigger_time = sunset - timedelta(minutes=30)
-
-        if (now >= trigger_time) and (not self.has_stored_sunset_values):
-            self.sunset_temp = temp
-            self.sunset_humi = humi
-            self.has_stored_sunset_values = True
-
-            LOGGER.info(
-                "Moisture Tracker: Stored sunset values. Temp: %s, Humidity: %s",
-                self.sunset_temp,
-                self.sunset_humi,
-            )
-
-        # Reset the flag (In the 12:00-12:05 window)
-        if now.hour == DEW_RESET_HOUR and now.minute < 5:  # noqa: PLR2004
-            self.has_stored_sunset_values = False
-            self.sunset_temp = None  # Clear old values
-            self.sunset_humi = None
-            LOGGER.info("Moisture Tracker: Reset daily sunset flag.")
 
     def _get_float_state(self, state_obj: State | None, name: str) -> float:
         """Convert a sensor's state attribute to a float."""

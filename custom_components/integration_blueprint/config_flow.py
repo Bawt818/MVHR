@@ -12,12 +12,11 @@ if TYPE_CHECKING:
     from homeassistant.data_entry_flow import FlowResult
 
 from .const import (
-    CONF_HUMI_SENSOR,
-    CONF_RAIN_SENSOR,
-    CONF_SOLAR_SENSOR,
-    CONF_SUN_SENSOR,
-    CONF_TEMP_SENSOR,
-    CONF_WEATHER_ENTITY,
+    CONF_EXTR_HUMI,
+    CONF_EXTR_TEMP,
+    CONF_FLOW_RATE,
+    CONF_SUPP_HUMI,
+    CONF_SUPP_TEMP,
     DOMAIN,
 )
 
@@ -44,29 +43,31 @@ class MVHRConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         # Define the form schema with Selectors
         data_schema = vol.Schema(
             {
-                vol.Required(CONF_TEMP_SENSOR): selector.EntitySelector(
+                vol.Required(CONF_EXTR_TEMP): selector.EntitySelector(
                     selector.EntitySelectorConfig(
                         domain="sensor", device_class="temperature"
                     )
                 ),
-                vol.Required(CONF_HUMI_SENSOR): selector.EntitySelector(
+                vol.Required(CONF_EXTR_HUMI): selector.EntitySelector(
                     selector.EntitySelectorConfig(
                         domain="sensor", device_class="humidity"
                     )
                 ),
-                vol.Required(CONF_SOLAR_SENSOR): selector.EntitySelector(
-                    selector.EntitySelectorConfig(domain="sensor", device_class="power")
+                vol.Required(CONF_SUPP_TEMP): selector.EntitySelector(
+                    selector.EntitySelectorConfig(
+                        domain="sensor", device_class="temperature"
+                    )
                 ),
-                vol.Required(CONF_RAIN_SENSOR): selector.EntitySelector(
-                    selector.EntitySelectorConfig(domain=["sensor", "binary_sensor"])
+                vol.Required(CONF_SUPP_HUMI): selector.EntitySelector(
+                    selector.EntitySelectorConfig(
+                        domain="sensor", device_class="humidity"
+                    )
                 ),
-                vol.Required(CONF_WEATHER_ENTITY): selector.EntitySelector(
-                    selector.EntitySelectorConfig(domain="weather")
+                vol.Required(CONF_FLOW_RATE): selector.NumberSelector(
+                    selector.EntitySelectorConfig(
+                        domain="sensor", state_class="measurement"
+                    )
                 ),
-                # Optional: You can set a default for sun.sun
-                vol.Optional(
-                    CONF_SUN_SENSOR, default="sun.sun"
-                ): selector.EntitySelector(selector.EntitySelectorConfig(domain="sun")),
             }
         )
 

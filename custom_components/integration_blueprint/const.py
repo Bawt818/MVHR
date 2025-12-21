@@ -1,16 +1,16 @@
-"""Constants for integration_blueprint."""
+"""Constants for MVHR."""
 
 from logging import Logger, getLogger
 
 LOGGER: Logger = getLogger(__package__)
 
-DOMAIN = "integration_blueprint"
+DOMAIN = "MVHR"
 ATTRIBUTION = "Data provided by http://jsonplaceholder.typicode.com/"
+PLATFORMS: list[str] = ["sensor"]
 
 # --- Configuration Keys ---
-CONF_TEMP_SENSOR = "temp_sensor"
-CONF_HUMI_SENSOR = "humidity_sensor"
-CONF_SUN_SENSOR = "sun_sensor"  # Usually sun.sun, but let's allow selection
-CONF_RAIN_SENSOR = "rain_sensor"
-CONF_SOLAR_SENSOR = "solar_sensor"
-CONF_WEATHER_ENTITY = "weather_entity"
+CONF_EXTR_TEMP = "extract_temperature"
+CONF_EXTR_HUMI = "extract_humidity"
+CONF_SUPP_TEMP = "supply_temperature"
+CONF_SUPP_HUMI = "supply_humidity"
+CONF_FLOW_RATE = "flow_rate"
