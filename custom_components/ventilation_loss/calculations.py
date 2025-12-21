@@ -1,6 +1,6 @@
 """Calculation functions for MVHR energy losses."""
 
-import numpy as np
+import math
 
 
 def calculate_heat_loss(
@@ -12,10 +12,14 @@ def calculate_heat_loss(
     r_da = 287.058  # J/(kg·K)
     rv = 461.5  # J/(kg·K)
 
+    if rh_in > 1.0 or rh_out > 1.0:
+        rh_in /= 100.0
+        rh_out /= 100.0
+
     # Helper to calc Saturation Vapor Pressure (Tetens Equation)
     def get_psat(temp_c: float) -> float:
         # Result in Pa
-        return 610.78 * np.exp((17.27 * temp_c) / (temp_c + 237.3))
+        return 610.78 * math.exp((17.27 * temp_c) / (temp_c + 237.3))
 
     # 1. Calculate Properties for INSIDE Air
     psat_in = get_psat(t_in)
@@ -46,7 +50,7 @@ def calculate_heat_loss(
     m_dot_da = m_dot_total / (1 + w_in)
 
     # 4. Calculate Heat Loss
-    q_loss = m_dot_da * (h_in - h_out)
+    q_loss = m_dot_da * (h_in - h_out) / 1000.0  # Convert to W
     """
     return {
         "rho_in": round(rho_in, 3),
