@@ -4,16 +4,21 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from homeassistant.components.sensor import SensorEntity, SensorEntityDescription
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorEntityDescription,
+    SensorStateClass,
+)
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .entity import IntegrationBlueprintEntity
+from .const import DOMAIN
+from .coordinator import MoistureDataUpdateCoordinator
 
 if TYPE_CHECKING:
+    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.entity_platform import AddEntitiesCallback
-
-    from .coordinator import BlueprintDataUpdateCoordinator
-    from .data import IntegrationBlueprintConfigEntry
 
 ENTITY_DESCRIPTIONS = (
     SensorEntityDescription(
@@ -25,23 +30,53 @@ ENTITY_DESCRIPTIONS = (
 
 
 async def async_setup_entry(
-    hass: HomeAssistant,  # noqa: ARG001 Unused function argument: `hass`
-    entry: IntegrationBlueprintConfigEntry,
+    hass: HomeAssistant,
+    entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the sensor platform."""
+    coordinator: MoistureDataUpdateCoordinator = hass.data[DOMAIN][entry.entry_id]
+
     async_add_entities(
-        IntegrationBlueprintSensor(
-            coordinator=entry.runtime_data.coordinator,
-            entity_description=entity_description,
-        )
-        for entity_description in ENTITY_DESCRIPTIONS
+        [
+            GrassMoistureSensor(coordinator),
+            DewPointSensor(coordinator),
+        ]
     )
 
 
-class IntegrationBlueprintSensor(IntegrationBlueprintEntity, SensorEntity):
-    """integration_blueprint Sensor class."""
+class GrassMoistureSensor(
+    CoordinatorEntity[MoistureDataUpdateCoordinator], SensorEntity
+):
+    """
+    The main sensor for grass moisture.
 
+    It inherits from CoordinatorEntity to auto-link with the coordinator.
+    """
+
+    # --- Properties for HA UI ---
+    _attr_name = "Grass Moisture"
+    _attr_device_class = SensorDeviceClass.MOISTURE
+    _attr_native_unit_of_measurement = "%"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 1
+
+    def __init__(self, coordinator: MoistureDataUpdateCoordinator) -> None:
+        """Initialize the sensor."""
+        # Pass the coordinator to the parent class
+        super().__init__(coordinator)
+
+        # Set a unique ID for this entity
+        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_grass_moisture"
+
+    @property
+    def native_value(self) -> float | None:
+        """Return the state of the sensor."""
+        if self.coordinator.data:
+            return self.coordinator.data["moisture"] * 100.0
+        return None
+
+    '''
     def __init__(
         self,
         coordinator: BlueprintDataUpdateCoordinator,
@@ -55,3 +90,27 @@ class IntegrationBlueprintSensor(IntegrationBlueprintEntity, SensorEntity):
     def native_value(self) -> str | None:
         """Return the native value of the sensor."""
         return self.coordinator.data.get("body")
+    '''
+
+
+class DewPointSensor(CoordinatorEntity[MoistureDataUpdateCoordinator], SensorEntity):
+    """A sensor to expose the calculated dew point."""
+
+    _attr_name = "Calculated Dew Point"
+    _attr_device_class = SensorDeviceClass.TEMPERATURE
+    _attr_native_unit_of_measurement = "°C"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 1
+
+    def __init__(self, coordinator: MoistureDataUpdateCoordinator) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_dew_point"
+
+    @property
+    def native_value(self) -> float | None:
+        """Return the state of the sensor."""
+        if self.coordinator.data:
+            # Get the 'dew_point' value from the same data dict
+            return self.coordinator.data["dew_point"]
+        return None
