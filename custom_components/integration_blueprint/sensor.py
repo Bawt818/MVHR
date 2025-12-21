@@ -44,9 +44,7 @@ async def async_setup_entry(
     )
 
 
-class EnergyLossSensor(
-    CoordinatorEntity[MVHRDataUpdateCoordinator], SensorEntity
-):
+class EnergyLossSensor(CoordinatorEntity[MVHRDataUpdateCoordinator], SensorEntity):
     """
     The main sensor for grass moisture.
 

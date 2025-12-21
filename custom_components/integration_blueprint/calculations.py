@@ -4,17 +4,13 @@ import numpy as np
 
 
 def calculate_heat_loss(
-        t_in: float,
-        rh_in: float,
-        t_out: float,
-        rh_out: float,
-        flow_rate_m3h: float
-        ) -> float:
+    t_in: float, rh_in: float, t_out: float, rh_out: float, flow_rate_m3h: float
+) -> float:
     """Calculate heat loss of MVHR system."""
     # Constants
     p_atm = 101325.0  # Pa
-    r_da = 287.058    # J/(kg·K)
-    rv = 461.5        # J/(kg·K)
+    r_da = 287.058  # J/(kg·K)
+    rv = 461.5  # J/(kg·K)
 
     # Helper to calc Saturation Vapor Pressure (Tetens Equation)
     def get_psat(temp_c: float) -> float:

@@ -58,12 +58,8 @@ class MVHRDataUpdateCoordinator(DataUpdateCoordinator):
 
             # --- 1. Calculate Dew Point ---
             heat_loss = calculate_heat_loss(
-                extr_temp,
-                extr_humi,
-                supp_temp,
-                supp_humi,
-                flow_rate
-                )
+                extr_temp, extr_humi, supp_temp, supp_humi, flow_rate
+            )
 
             # --- 4. Save the new state ---
             self.heat_loss = round(heat_loss, 3)
@@ -85,7 +81,6 @@ class MVHRDataUpdateCoordinator(DataUpdateCoordinator):
         supp_humi_state = self.hass.states.get(self.supp_humi_entity_id)
         flow_rate_state = self.hass.states.get(self.flow_rate)
 
-
         if not all(
             [
                 extr_temp_state,
@@ -104,16 +99,20 @@ class MVHRDataUpdateCoordinator(DataUpdateCoordinator):
             data = {}
 
             data["extr_temp"] = self._get_float_state(
-                extr_temp_state, "Extract Temperature Sensor")
+                extr_temp_state, "Extract Temperature Sensor"
+            )
             data["extr_humi"] = self._get_float_state(
-                extr_humi_state, "Extract Humidity Sensor")
+                extr_humi_state, "Extract Humidity Sensor"
+            )
             data["supp_temp"] = self._get_float_state(
-                supp_temp_state, "Supply Temperature Sensor")
+                supp_temp_state, "Supply Temperature Sensor"
+            )
             data["supp_humi"] = self._get_float_state(
-                supp_humi_state, "Supply Humidity Sensor")
+                supp_humi_state, "Supply Humidity Sensor"
+            )
             data["flow_rate"] = self._get_float_state(
-                flow_rate_state, "Flow Rate Sensor")
-
+                flow_rate_state, "Flow Rate Sensor"
+            )
 
         except Exception as e:
             msg = f"Error fetching data: {e}"
