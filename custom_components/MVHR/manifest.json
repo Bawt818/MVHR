@@ -1,6 +1,6 @@
 {
-  "domain": "MVHR",
-  "name": "MVHR",
+  "domain": "mhvr",
+  "name": "mhvr",
   "codeowners": [
     "@Bawt818"
   ],
@@ -8,5 +8,5 @@
   "documentation": "https://github.com/Bawt818/MVHR",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/Bawt818/MVHR/issues",
-  "version": "0.1.0"
+  "version": "0.1.1"
 }
