@@ -1,0 +1,20 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "MVHR Setup",
+        "description": "Select the entities that will provide data for the MVHR calculations.",
+        "data": {
+          "extract_temperature": "Extract Air Temperature Sensor",
+          "extract_humidity": "Extract Air Humidity Sensor",
+          "supply_temperature": "Supply Air Temperature Sensor",
+          "supply_humidity": "Supply Air Humidity Sensor",
+          "flow_rate": "MVHR Flow Rate (m³/h)"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Only one instance of Grass Moisture Tracker is allowed."
+    }
+  }
+}

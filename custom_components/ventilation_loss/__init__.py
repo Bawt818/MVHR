@@ -1,16 +1,11 @@
-"""
-Custom integration to integrate integration_blueprint with Home Assistant.
-
-For more details about this integration, please refer to
-https://github.com/ludeeus/integration_blueprint
-"""
+"""Custom integration to calculate energy losses by MVHR with Home Assistant."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
 from .const import DOMAIN, PLATFORMS
-from .coordinator import MoistureDataUpdateCoordinator
+from .coordinator import MVHRDataUpdateCoordinator
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
