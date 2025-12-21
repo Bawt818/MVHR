@@ -12,9 +12,9 @@ def calculate_heat_loss(
         ) -> float:
     """Calculate heat loss of MVHR system."""
     # Constants
-    P_atm = 101325.0  # Pa
-    R_da = 287.058    # J/(kg·K)
-    Rv = 461.5        # J/(kg·K)
+    p_atm = 101325.0  # Pa
+    r_da = 287.058    # J/(kg·K)
+    rv = 461.5        # J/(kg·K)
 
     # Helper to calc Saturation Vapor Pressure (Tetens Equation)
     def get_psat(temp_c: float) -> float:
@@ -25,11 +25,11 @@ def calculate_heat_loss(
     psat_in = get_psat(t_in)
     pv_in = rh_in * psat_in
     # Humidity Ratio (W) - kg_water / kg_dry_air
-    w_in = 0.622 * pv_in / (P_atm - pv_in)
+    w_in = 0.622 * pv_in / (p_atm - pv_in)
 
     # Density of Inside Air
-    p_dry_in = P_atm - pv_in
-    rho_in = (p_dry_in / (R_da * (t_in + 273.15))) + (pv_in / (Rv * (t_in + 273.15)))
+    p_dry_in = p_atm - pv_in
+    rho_in = (p_dry_in / (r_da * (t_in + 273.15))) + (pv_in / (rv * (t_in + 273.15)))
 
     # Enthalpy Inside (J/kg_da)
     # Note: Enthalpy is usually per unit mass of DRY air.
@@ -38,7 +38,7 @@ def calculate_heat_loss(
     # 2. Calculate Properties for OUTSIDE Air
     psat_out = get_psat(t_out)
     pv_out = rh_out * psat_out
-    w_out = 0.622 * pv_out / (P_atm - pv_out)
+    w_out = 0.622 * pv_out / (p_atm - pv_out)
 
     # Enthalpy Outside (J/kg_da)
     h_out = 1006.0 * t_out + w_out * (2501000.0 + 1860.0 * t_out)
