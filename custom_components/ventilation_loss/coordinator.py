@@ -1,4 +1,4 @@
-"""DataUpdateCoordinator for integration_blueprint."""
+"""DataUpdateCoordinator for ventilation_loss."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from .const import (
 
 # https://developers.home-assistant.io/docs/integration_fetching_data#coordinated-single-api-poll-for-data-for-all-entities
 class MVHRDataUpdateCoordinator(DataUpdateCoordinator):
-    """Class to manage fetching moisture data from the API."""
+    """Class to manage fetching airflow data from the API."""
 
     def __init__(self, hass: HomeAssistant, config: dict) -> None:
         """Initialize."""

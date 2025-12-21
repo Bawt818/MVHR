@@ -20,6 +20,7 @@ async def async_setup_entry(
     """Set up this integration using UI."""
     coordinator = MVHRDataUpdateCoordinator(
         hass=hass,
+        config=entry.data,
     )
     await coordinator.async_config_entry_first_refresh()
 

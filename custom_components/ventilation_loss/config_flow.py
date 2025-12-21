@@ -63,10 +63,8 @@ class MVHRConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         domain="sensor", device_class="humidity"
                     )
                 ),
-                vol.Required(CONF_FLOW_RATE): selector.NumberSelector(
-                    selector.EntitySelectorConfig(
-                        domain="sensor", state_class="measurement"
-                    )
+                vol.Required(CONF_FLOW_RATE): selector.EntitySelector(
+                    selector.EntitySelectorConfig(domain="sensor")
                 ),
             }
         )

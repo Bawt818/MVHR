@@ -4,7 +4,7 @@ from logging import Logger, getLogger
 
 LOGGER: Logger = getLogger(__package__)
 
-DOMAIN = "MVHR"
+DOMAIN = "ventilation_loss"
 ATTRIBUTION = "Data provided by http://jsonplaceholder.typicode.com/"
 PLATFORMS: list[str] = ["sensor"]
 

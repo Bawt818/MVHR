@@ -22,8 +22,8 @@ if TYPE_CHECKING:
 
 ENTITY_DESCRIPTIONS = (
     SensorEntityDescription(
-        key="integration_blueprint",
-        name="Integration Sensor",
+        key="ventilation_loss",
+        name="Ventilation Energy Loss",
         icon="mdi:format-quote-close",
     ),
 )
@@ -45,15 +45,11 @@ async def async_setup_entry(
 
 
 class EnergyLossSensor(CoordinatorEntity[MVHRDataUpdateCoordinator], SensorEntity):
-    """
-    The main sensor for grass moisture.
-
-    It inherits from CoordinatorEntity to auto-link with the coordinator.
-    """
+    """Sensor to measure energy loss."""
 
     # --- Properties for HA UI ---
     _attr_name = "Heat Loss"
-    _attr_device_class = SensorDeviceClass.ENERGY
+    _attr_device_class = SensorDeviceClass.POWER
     _attr_native_unit_of_measurement = "W"
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_suggested_display_precision = 1
